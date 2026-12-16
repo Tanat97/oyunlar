@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oyunlar</title>
+<style>
+:root{--bg:#0f2a1f;--card:#173a2c;--line:#2a5a45;--ink:#f3ecd9;--mute:#b9c8bd;--brass:#d6b25e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#1d4a37,var(--bg) 70%);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:880px;margin:0 auto;padding:48px 20px 64px}
+h1{margin:0 0 4px;font-size:36px;letter-spacing:.5px}
+.sub{margin:0 0 32px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;transition:transform .15s,border-color .15s}
+a.card:hover,a.card:focus-visible{transform:translateY(-3px);border-color:var(--brass);outline:none}
+.ico{font-size:34px;line-height:1;margin-bottom:12px}
+.card h2{margin:0 0 6px;font-size:20px}
+.card p{margin:0 0 14px;color:var(--mute);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+footer{margin-top:40px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Oyunlar</h1>
+  <p class="sub">Dostlarla brauzerdə oynanan oyunlar. Linki göndərin — hesab lazım deyil.</p>
+  <div class="grid">
+    <!-- Yeni oyun əlavə edəndə bu kartın surətini çıxarıb dəyişin. -->
+    <a class="card" href="domino/">
+      <div class="ico" aria-hidden="true">🁫</div>
+      <h2>Domino Telefon 3D</h2>
+      <p>Beşlərlə hesab, 365 xala qədər. 2–4 oyunçu, 2×2 komanda və ya hər kəs özü üçün.</p>
+      <div class="tags"><span>Onlayn</span><span>Botlarla</span><span>3D</span></div>
+    </a>
+  </div>
+  <footer>Yeni oyunlar bura əlavə olunacaq.</footer>
+</main>
+</body>
+</html>

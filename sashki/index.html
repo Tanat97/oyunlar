@@ -65,6 +65,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 #foot{width:var(--S);display:flex;flex-direction:column;gap:8px;align-items:center}
 #status{padding:6px 16px;font-weight:500;text-align:center;max-width:100%}
 #status.me{background:var(--brass);color:#1d140c;border-color:var(--brass)}
+#timer{display:flex;align-items:center;gap:10px;width:min(340px,86%)}
+#tbar{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
+#tbar i{display:block;height:100%;width:100%;background:var(--mute);transition:width .2s linear}
+#timer.me #tbar i{background:var(--brass)}
+#timer.low #tbar i{background:#e0533d}
+#tsec{min-width:2ch;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+#timer.low #tsec{color:#ff8a73}
+#msg{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:8;padding:8px 16px;max-width:92vw;text-align:center;border-color:var(--coral);box-shadow:0 0 0 1px var(--coral),0 10px 30px rgba(0,0,0,.45)}
+.pc.must .disc{box-shadow:0 0 0 3px var(--coral),0 0 14px rgba(226,103,79,.7),0 4px 6px rgba(0,0,0,.45)}
+.sq.huff::after{background:rgba(226,103,79,.7);box-shadow:0 0 12px rgba(226,103,79,.8)}
+.sq.pen{box-shadow:inset 0 0 0 100px rgba(226,103,79,.35)}
 #tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 
 .modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,10,8,.6);padding:16px;z-index:10}
@@ -111,6 +122,7 @@ ul.rules{padding-left:18px;margin:0}ul.rules li{margin:6px 0}
   <div id="wrap"><div id="board" role="grid" aria-label="Şaşki taxtası"></div><div id="pcs" style="inset:calc(var(--S)*.028)"></div></div>
   <div id="foot">
     <div id="status" class="plate" aria-live="polite">—</div>
+    <div id="timer" class="hide" aria-label="Gediş vaxtı"><div id="tbar"><i></i></div><span id="tsec">20</span></div>
     <div id="tools">
       <button class="btn" id="bUndo">Geri al</button>
       <button class="btn" id="bResign">Təslim ol</button>
@@ -122,7 +134,7 @@ ul.rules{padding-left:18px;margin:0}ul.rules li{margin:6px 0}
 
 <div class="modal on" id="mStart"><div class="card plate">
   <h1>Şaş<span>ki</span></h1>
-  <p class="sub">Rus şaşkisi · 8×8 · uçan damalar</p>
+  <p class="sub">Rus şaşkisi · uçan damalar · gediş 20 saniyə</p>
   <label class="f" for="iName">Adınız</label>
   <input class="t" id="iName" maxlength="14" autocomplete="off" placeholder="Məs. Ilkin">
   <div class="sep">Bota qarşı</div>
@@ -159,7 +171,9 @@ ul.rules{padding-left:18px;margin:0}ul.rules li{margin:6px 0}
   <ul class="rules">
     <li>Taxta 8×8, hər tərəfin 12 daşı var, yalnız tünd xanalarda oynanılır. <b>Ağlar həmişə ilk gedir.</b> Onlayn oyunda ağ daşlar dəvət edənindir.</li>
     <li>Sadə daş bir xana irəli, çəp istiqamətdə gedir. Vuranda isə həm irəli, həm geri vura bilər.</li>
-    <li>Vurmaq məcburidir. Bir neçə vurma yolu varsa, istədiyinizi seçə bilərsiniz, amma başladığınız vurmanı sona qədər davam etdirməlisiniz.</li>
+    <li>Vurmaq məcburi deyil, amma vura bildiyiniz halda başqa gediş etsəniz, <b>cəza olaraq vura bilən daşınız oyundan çıxır</b> (yeridiyiniz daş vura bilirdisə — o daş, yoxsa ən çox vura bilən daş). Vura bilən daşlar qırmızı haşiyə ilə, cəzalı gediş xanaları qırmızı nöqtə ilə göstərilir.</li>
+    <li>Bir neçə vurma yolu varsa, istədiyinizi seçə bilərsiniz, amma başladığınız vurmanı sona qədər davam etdirməlisiniz.</li>
+    <li>Hər gediş üçün <b>20 saniyə</b> var. Vaxt bitəndə növbə rəqibə keçir; o an vura bilən daşınız varsa, o da cəza olaraq çıxır.</li>
     <li>Son cərgəyə çatan daş <b>dama</b> olur. Dama çəp xətt üzrə istənilən qədər uzağa gedir və uzaqdan vurur. Vurma zamanı son cərgəyə çatan daş dərhal dama olub vurmağa davam edir.</li>
     <li>Vurulan daşlar gediş bitəndən sonra götürülür, eyni daşın üstündən iki dəfə keçmək olmaz.</li>
     <li>Gedişi qalmayan (daşı qalmayan və ya bağlanan) tərəf uduzur.</li>
@@ -169,6 +183,7 @@ ul.rules{padding-left:18px;margin:0}ul.rules li{margin:6px 0}
   <div class="row"><button class="btn pri" id="bRulesX">Bağla</button></div>
 </div></div>
 
+<div id="msg" class="plate hide" role="status"></div>
 <div id="err" class="plate"></div>
 
 <script>addEventListener('error',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent='Xəta: '+(e.message||'')+' @'+(e.lineno||'')+':'+(e.colno||'')+' '+(e.filename||(e.target&&e.target.src)||'')},true);addEventListener('unhandledrejection',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent='Xəta: '+((e.reason&&(e.reason.message||e.reason.code))||e.reason)})</script>
@@ -216,19 +231,25 @@ function engineFactory(){
     }
     dfs(from,Math.abs(p)===2,[from]);
     b[from]=p;return out}
+  /* Capturing is optional. A side that could capture but plays a quiet move loses a piece that could have captured:
+     the moved piece itself if it was one of them, otherwise the one with the longest capture. m.huff = that square. */
+  function bestCapturer(cs){let bm=cs[0];for(const m of cs)if(m.caps.length>bm.caps.length)bm=m;return bm.path[0]}
+  function capsAll(b,side){const out=[];for(let s=0;s<64;s++)if(b[s]*side>0){const r=capsFrom(b,s,side);for(const m of r)out.push(m)}return out}
+  function penalty(b,side){const cs=capsAll(b,side);return cs.length?bestCapturer(cs):-1}
   function gen(b,side){
-    const out=[];
-    for(let s=0;s<64;s++)if(b[s]*side>0){const r=capsFrom(b,s,side);for(const m of r)out.push(m)}
-    if(out.length)return out;
+    const out=capsAll(b,side),simple=[];
     for(let s=0;s<64;s++){const p=b[s];if(p*side<=0)continue;
-      if(p===2||p===-2){for(let d=0;d<4;d++)for(const t of RAY[s][d]){if(b[t])break;out.push({path:[s,t],caps:[]})}}
-      else for(const d of (side>0?[0,1]:[2,3])){const t=RAY[s][d][0];if(t!==undefined&&!b[t])out.push({path:[s,t],caps:[]})}}
+      if(p===2||p===-2){for(let d=0;d<4;d++)for(const t of RAY[s][d]){if(b[t])break;simple.push({path:[s,t],caps:[]})}}
+      else for(const d of (side>0?[0,1]:[2,3])){const t=RAY[s][d][0];if(t!==undefined&&!b[t])simple.push({path:[s,t],caps:[]})}}
+    if(!out.length)return simple;
+    const best=bestCapturer(out),capt=new Set(out.map(m=>m.path[0]));
+    for(const m of simple){m.huff=capt.has(m.path[0])?m.path[1]:best;out.push(m)}
     return out}
   function apply(b,m){const nb=b.slice(),f=m.path[0],t=m.path[m.path.length-1];let p=nb[f];nb[f]=0;for(const c of m.caps)nb[c]=0;
     if(p===1||p===-1){const pr=p>0?0:7;for(let i=1;i<m.path.length;i++)if((m.path[i]>>3)===pr){p*=2;break}}
-    nb[t]=p;return nb}
+    nb[t]=p;if(m.huff!=null&&m.huff>=0)nb[m.huff]=0;return nb}
   const sqName=s=>'abcdefgh'[s&7]+(8-(s>>3));
-  const notation=m=>m.caps.length?m.path.map(sqName).join(':'):sqName(m.path[0])+'-'+sqName(m.path[1]);
+  const notation=m=>(m.caps.length?m.path.map(sqName).join(':'):sqName(m.path[0])+'-'+sqName(m.path[1]))+(m.huff!=null&&m.huff>=0?' (cəza '+sqName(m.huff)+')':'');
   const ADV=[0,1,3,6,10,15,22,0];
   function evaluate(b){
     let s=0,w=0,bl=0,wk=0,bk=0;
@@ -244,12 +265,13 @@ function engineFactory(){
   const ABORT={abort:1};
   function negamax(b,side,depth,alpha,beta,ply,ctx){
     if((++ctx.nodes&1023)===0&&ctx.deadline&&Date.now()>ctx.deadline)throw ABORT;
-    const ms=gen(b,side);
+    let ms=gen(b,side);
     if(!ms.length)return -WIN+ply;
     const cap=ms[0].caps.length>0;
     if(depth<=0&&(!cap||ply>=ctx.maxPly))return side*evaluate(b);
+    if(depth<=0)ms=ms.filter(m=>m.caps.length); // quiescence: only follow captures
     if(ply>=ctx.maxPly+8)return side*evaluate(b);
-    if(cap&&ms.length>1)ms.sort((x,y)=>y.caps.length-x.caps.length);
+    if(cap&&ms.length>1)ms.sort((x,y)=>y.caps.length-x.caps.length||(x.huff!=null)-(y.huff!=null));
     const nd=ms.length===1&&depth>0?depth:depth-1;
     let best=-Infinity;
     for(const m of ms){const v=-negamax(apply(b,m),-side,nd,-beta,-alpha,ply+1,ctx);
@@ -261,7 +283,7 @@ function engineFactory(){
   function think(b,side,level){
     const ms=shuffle(gen(b,side));if(ms.length<2)return ms[0]||null;
     if(level<=0){
-      if(Math.random()<.3)return ms[0];
+      if(Math.random()<.3){const c=ms.filter(m=>m.caps.length);return (c.length?c:ms)[0]}
       const ctx={nodes:0,maxPly:6};return pick(ms,scoreAll(b,side,ms,1,ctx),90)}
     if(level===1){const ctx={nodes:0,maxPly:12,deadline:Date.now()+2500};
       try{return pick(ms,scoreAll(b,side,ms,6,ctx),18)}catch(e){if(e!==ABORT)throw e;return pick(ms,scoreAll(b,side,ms,2,{nodes:0,maxPly:8}),12)}}
@@ -274,7 +296,7 @@ function engineFactory(){
       if(Math.abs(alpha)>WIN-500)break;
     }
     return best}
-  return {initial,gen,apply,think,evaluate,notation,sqName,RAY,WIN};
+  return {initial,gen,apply,think,evaluate,notation,sqName,penalty,RAY,WIN};
 }
 </script>
 <script>
@@ -290,16 +312,23 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let G=null,me=1,mode=null,botSide=-1,level=1,sel=[],legal=[],animating=false,undoStack=[],botTok=0,myName='',endShown=-1;
 const key=g=>g.b.join('')+g.turn;
 function newGame(names){const g={v:0,ep:(Math.random()*1e9)|0,b:E.initial(),turn:1,last:null,hist:[],quiet:0,reps:{},over:null,names:names,phase:'play'};g.reps[key(g)]=1;return g}
-function doMove(g,m){
-  const kingMove=Math.abs(g.b[m.path[0]])===2,nb=E.apply(g.b,m);
-  const n=Object.assign({},g,{b:nb,turn:-g.turn,last:{p:m.path,c:m.caps,s:g.turn},hist:g.hist.concat(E.notation(m)),v:g.v+1});
-  const irreversible=m.caps.length>0||!kingMove;
+function finish(g,n,irreversible){
   n.quiet=irreversible?0:g.quiet+1;
   const k=key(n);n.reps=irreversible?{}:Object.assign({},g.reps);n.reps[k]=(n.reps[k]||0)+1;
-  if(!E.gen(nb,n.turn).length)n.over={w:g.turn,why:nb.some(p=>p*n.turn>0)?'blocked':'none'};
+  if(!n.b.some(p=>p*g.turn>0))n.over={w:-g.turn,why:'none'}; // the penalty took the mover's last piece
+  else if(!E.gen(n.b,n.turn).length)n.over={w:g.turn,why:n.b.some(p=>p*n.turn>0)?'blocked':'none'};
   else if(n.quiet>=30)n.over={w:0,why:'quiet'};
   else if(n.reps[k]>=3)n.over={w:0,why:'rep'};
   return n}
+function doMove(g,m){
+  const kingMove=Math.abs(g.b[m.path[0]])===2,nb=E.apply(g.b,m),h=m.huff!=null&&m.huff>=0?m.huff:-1;
+  const n=Object.assign({},g,{b:nb,turn:-g.turn,last:{p:m.path,c:m.caps,s:g.turn,h},hist:g.hist.concat(E.notation(m)),v:g.v+1});
+  return finish(g,n,m.caps.length>0||!kingMove||h>=0)}
+function doPass(g){
+  // the turn clock ran out: the turn passes, and a piece that could have captured is taken as the penalty
+  const h=E.penalty(g.b,g.turn),nb=g.b.slice();if(h>=0)nb[h]=0;
+  const n=Object.assign({},g,{b:nb,turn:-g.turn,last:{p:[],c:[],s:g.turn,h,pass:1},hist:g.hist.concat('vaxt bitdi'+(h>=0?' (cəza '+E.sqName(h)+')':'')),v:g.v+1});
+  return finish(g,n,h>=0)}
 const sideName=s=>s>0?'Ağ':'Qara';
 function nameOf(s){if(!G)return '';const n=G.names||{};return s>0?(n.w||'Ağ'):(n.b||'Qara')}
 const canAct=()=>G&&G.phase==='play'&&!G.over&&me!==0&&G.turn===me&&!animating&&!(online&&!isHost&&!hostPeer)&&!(online&&isHost&&(!guest||guest.dc));
@@ -326,7 +355,7 @@ function pieceHtml(s,p,cls){const {r,c}=pos(s);return `<div class="pc ${p>0?'w':
 function drawPieces(b,opts){
   opts=opts||{};let h='';
   for(let s=0;s<64;s++){const p=b[s];if(!p)continue;
-    let cls='';if(opts.dim&&opts.dim.indexOf(s)>=0)cls+=' cap';if(opts.can&&opts.can.has(s))cls+=' can';if(opts.sel===s)cls+=' sel';
+    let cls='';if(opts.dim&&opts.dim.indexOf(s)>=0)cls+=' cap';if(opts.can&&opts.can.has(s))cls+=' can';if(opts.must&&opts.must.has(s))cls+=' must';if(opts.sel===s)cls+=' sel';
     h+=pieceHtml(s,p,cls)}
   pcsEl.innerHTML=h}
 function render(){
@@ -335,11 +364,12 @@ function render(){
   legal=canAct()?E.gen(G.b,me):[];
   if(sel.length&&!matching().length)sel=[];
   const pv=previewBoard();
-  const can=new Set();if(canAct()&&!sel.length)legal.forEach(m=>can.add(m.path[0]));
-  const dest=new Set();if(sel.length)matching().forEach(m=>{if(m.path.length>sel.length)dest.add(m.path[sel.length])});
-  const last=new Set(G.last&&!sel.length?G.last.p:[]);
-  boardEl.querySelectorAll('.sq').forEach(el=>{const s=+el.dataset.s;el.classList.toggle('dest',dest.has(s));el.classList.toggle('last',last.has(s))});
-  drawPieces(pv.b,{dim:pv.dim,can,sel:sel.length?sel[sel.length-1]:-1});
+  const can=new Set(),must=new Set();if(canAct()&&!sel.length)legal.forEach(m=>{can.add(m.path[0]);if(m.caps.length)must.add(m.path[0])});
+  // destinations; a quiet move that would cost a piece is marked differently
+  const dest=new Set(),safe=new Set();if(sel.length)matching().forEach(m=>{if(m.path.length>sel.length){const t=m.path[sel.length];dest.add(t);if(m.huff==null)safe.add(t)}});
+  const last=new Set(G.last&&!sel.length?G.last.p:[]),pen=G.last&&!sel.length&&G.last.h>=0?G.last.h:-1;
+  boardEl.querySelectorAll('.sq').forEach(el=>{const s=+el.dataset.s;el.classList.toggle('dest',dest.has(s));el.classList.toggle('huff',dest.has(s)&&!safe.has(s));el.classList.toggle('last',last.has(s));el.classList.toggle('pen',s===pen)});
+  drawPieces(pv.b,{dim:pv.dim,can,must,sel:sel.length?sel[sel.length-1]:-1});
   renderBar();renderStatus();
 }
 function renderBar(){
@@ -361,7 +391,7 @@ function renderStatus(){
   else if(online&&isHost&&(!guest||guest.dc))t='Rəqibin bağlantısı kəsildi. Linklə yenidən qoşulmasını gözləyin…';
   else if(G.turn===me){mine=true;
     if(sel.length>1)t='Vurmağa davam edin';
-    else t='Sizin növbəniz'+(legal.length&&legal[0].caps.length?' — vurmaq məcburidir':'')}
+    else t='Sizin növbəniz'+(legal.length&&legal[0].caps.length?' — vurmasanız, vura bilən daşınız götürüləcək':'')}
   else if(mode==='bot')t='Bot düşünür…';
   else if(me===0)t=sideName(G.turn)+'ların növbəsi ('+esc(nameOf(G.turn))+')';
   else t=esc(nameOf(G.turn))+' düşünür…';
@@ -382,20 +412,22 @@ function overText(){
 let animQ=Promise.resolve();
 function animateMove(fromB,m,k){
   // show fromB with the mover already at m.path[k], then slide it along the rest of the path
-  k=k||0;
+  // m.huff: a penalised piece that flashes and disappears at the end; an empty path is a timed-out turn
+  k=k||0;const h=m.huff!=null?m.huff:-1;
   return new Promise(res=>{
-    const b=fromB.slice(),p=b[m.path[0]];b[m.path[0]]=0;b[m.path[k]]=p;
+    const b=fromB.slice();if(m.path.length){const p=b[m.path[0]];b[m.path[0]]=0;b[m.path[k]]=p}
     drawPieces(b,{dim:m.caps.slice(0,k)});
-    boardEl.querySelectorAll('.sq').forEach(el=>el.classList.remove('dest','last'));
-    const el=pcsEl.querySelector(`.pc[data-s="${m.path[k]}"]`);
+    boardEl.querySelectorAll('.sq').forEach(el=>el.classList.remove('dest','huff','last','pen'));
     const seg=reduced?1:Math.max(110,200-20*(m.path.length-k));
-    if(!el||m.path.length-k<2){res();return}
-    el.style.zIndex=4;
-    const frames=m.path.slice(k).map(s=>{const {r,c}=pos(s);return {left:c*12.5+'%',top:r*12.5+'%'}});
-    const dur=seg*(frames.length-1);
-    el.animate(frames,{duration:dur,easing:'ease-in-out',fill:'forwards'});
+    let el=null,dur=0,extra=m.caps.length?120:30;
+    if(m.path.length-k>=2){el=pcsEl.querySelector(`.pc[data-s="${m.path[k]}"]`);
+      if(el){el.style.zIndex=4;
+        const frames=m.path.slice(k).map(s=>{const {r,c}=pos(s);return {left:c*12.5+'%',top:r*12.5+'%'}});
+        dur=seg*(frames.length-1);el.animate(frames,{duration:dur,easing:'ease-in-out',fill:'forwards'})}}
     m.caps.slice(k).forEach((s,i)=>{const ce=pcsEl.querySelector(`.pc[data-s="${s}"]`);if(ce)ce.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.6)'}],{duration:180,delay:seg*(i+.6),fill:'forwards'})});
-    setTimeout(res,dur+(m.caps.length?120:30));
+    if(h>=0){const he=m.path.length&&h===m.path[m.path.length-1]&&el?el:pcsEl.querySelector(`.pc[data-s="${h}"]`);
+      if(he){he.animate([{opacity:1,transform:'scale(1)',filter:'none'},{opacity:1,transform:'scale(1.1)',filter:'drop-shadow(0 0 12px #e2674f)',offset:.45},{opacity:0,transform:'scale(.4)',filter:'drop-shadow(0 0 12px #e2674f)'}],{duration:reduced?1:650,delay:dur+60,fill:'forwards'});extra=reduced?30:760}}
+    setTimeout(res,dur+extra);
   })}
 function showMove(prevB,m,k){animating=true;sel=[];animQ=animQ.then(()=>animateMove(prevB,m,k)).then(()=>{animating=false;render();afterShow()});return animQ}
 
@@ -444,9 +476,41 @@ boardEl.addEventListener('pointerup',endDrag);boardEl.addEventListener('pointerc
 /* ===== flow ===== */
 function afterShow(){
   if(!G)return;
+  penaltyToast();
   if(G.over){showEnd();return}
   botMaybe();
 }
+let toastKey='',toastT=0;
+function toast(t){const el=$('#msg');el.textContent=t;el.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.add('hide'),3800)}
+function penaltyToast(){
+  const l=G.last,k=G.ep+':'+G.hist.length;if(!l||!(l.h>=0||l.pass)||toastKey===k)return;toastKey=k;
+  const sq=l.h>=0?E.sqName(l.h):'',mine=l.s===me;
+  const who=mode==='bot'&&l.s===botSide?'Bot':(me===0?sideName(l.s)+'lar':esc(nameOf(l.s)));
+  if(l.pass)toast(mine?(sq?`Vaxtınız bitdi — növbə keçdi, vura bilən ${sq} daşınız götürüldü`:'Vaxtınız bitdi — növbə rəqibə keçdi'):(sq?`${who}: vaxt bitdi, vurmadığı üçün ${sq} daşı götürüldü`:`${who}: vaxt bitdi, növbə sizə keçdi`));
+  else toast(mine?`Vurmadınız — cəza olaraq ${sq} daşınız götürüldü`:`${who} vurmadı — cəza olaraq ${sq} daşı götürüldü`)}
+
+/* ===== turn clock: 20 s a move; when it runs out the turn passes. The host (or, against the bot, this page) enforces it. ===== */
+const TURN_MS=20000;let tId='',tDeadline=0,tLast=Date.now();
+const turnKey=()=>G?G.ep+':'+G.hist.length:'';
+function syncTimer(rem){const k=turnKey();if(k!==tId){tId=k;tDeadline=Date.now()+(rem!=null&&rem>=0?Math.min(rem,TURN_MS):TURN_MS)}}
+const timeLeft=()=>Math.max(0,tDeadline-Date.now());
+function passTurn(){
+  if(!G||G.over||G.phase!=='play')return;
+  if(mode==='bot'){undoStack.push(G);if(undoStack.length>200)undoStack.shift()}
+  if(drag){drag=null}
+  const prev=G;G=doPass(G);sel=[];if(online&&isHost)commit();
+  showMove(prev.b,{path:[],caps:[],huff:G.last.h},0)}
+setInterval(()=>{
+  const now=Date.now(),dt=now-tLast;tLast=now;const box=$('#timer');
+  const live=G&&G.phase==='play'&&!G.over&&(mode==='bot'||online)&&!(mode==='bot'&&G.turn===botSide);
+  if(!live){box.classList.add('hide');return}
+  syncTimer();
+  // the clock waits while a move is animating, or while the opponent is disconnected
+  if(animating||(online&&isHost&&(!guest||guest.dc))||(online&&!isHost&&!hostPeer))tDeadline+=dt;
+  const rem=timeLeft();box.classList.remove('hide');box.classList.toggle('low',rem<5000);box.classList.toggle('me',G.turn===me);
+  $('#tbar i').style.width=(rem/TURN_MS*100)+'%';$('#tsec').textContent=Math.ceil(rem/1000);
+  if(rem<=0&&!animating&&((mode==='bot'&&G.turn===me)||(online&&isHost)))passTurn();
+},200);
 function showEnd(){
   const ek=G.ep+':'+G.hist.length;if(endShown===ek)return;endShown=ek;
   const o=overText();$('#eTitle').textContent=o.title;$('#eWhy').innerHTML=o.why;
@@ -578,7 +642,7 @@ async function enterRoom(code,host,tries){
   else{G=null;me=0;rm.presence({nm:myName});onNote.textContent='Qoşuldu, host gözlənilir…';
     setTimeout(()=>{if(online&&!isHost&&!hostPeer&&rm)onNote.textContent='Host cavab vermir. Dəvət edənin səhifəsi açıq olmalıdır.'},6000)}
 }
-function commit(){if(!rm||!isHost)return;G.v=(G.v||0)+1;G.gp=guest?guest.peer:'';G.gdc=guest&&guest.dc?1:0;rm.presence({h:1,g:G})}
+function commit(){if(!rm||!isHost)return;G.v=(G.v||0)+1;if(G.phase==='play'){syncTimer();G.tl=timeLeft()}G.gp=guest?guest.peer:'';G.gdc=guest&&guest.dc?1:0;rm.presence({h:1,g:G})}
 function sendAct(a){if(!rm)return;actN++;a.n=actN;rm.presence({nm:myName,a})}
 function startOnline(){
   const g=newGame({w:myName,b:guest.nm});g.ep=(Math.random()*1e9)|0;G=g;sel=[];againReq=false;endShown=-1;commit();enterPlay()}
@@ -627,9 +691,10 @@ function clientPeers(ch){
   const prev=G;G=ng;
   if(G.phase==='lobby'){me=G.gp===myPeer||!G.gp?-1:0;$('#mEnd').classList.remove('on');$('#app').classList.add('hide');showLobby();return}
   me=G.gp===myPeer?-1:0;
+  syncTimer(G.tl);
   if(!prev||prev.phase!=='play'||prev.ep!==G.ep||$('#app').classList.contains('hide')){enterPlay();if(G.over)showEnd();return}
-  // our own move was already shown locally; animate only the opponent's
-  if(G.hist.length===prev.hist.length+1&&G.last&&G.last.s!==me){showMove(prev.b,{path:G.last.p,caps:G.last.c},0);return}
+  // our own move was already shown locally; animate the opponent's, and any timed-out turn
+  if(G.hist.length===prev.hist.length+1&&G.last&&(G.last.s!==me||G.last.pass)){showMove(prev.b,{path:G.last.p,caps:G.last.c,huff:G.last.h},0);return}
   if(!animating)render();if(G.over)showEnd()}
 $('#bCreate').onclick=()=>{if(room)enterRoom(randCode(),true)};
 $('#bJoin').onclick=()=>{const c=$('#iCode').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){onNote.textContent='4 hərfli kodu daxil edin.';return}if(room)enterRoom(c,false)};

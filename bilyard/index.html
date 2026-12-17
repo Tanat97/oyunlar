@@ -1274,7 +1274,7 @@ function hostRoom() {
   peer.on('connection', c => { if (conn && conn.open) { c.on('open', () => c.close()); return; } conn = c; wireConn(true); });
   peer.on('error', e => { if (e.type === 'unavailable-id') hostRoom(); else netError(e); });
 }
-function inviteLink(code) { return location.href.split('#')[0].split('?')[0] + '#otaq-' + code; }
+function inviteLink(code) { return location.href.split('#')[0].split('?')[0] + '?otaq=' + code; }   // a fresh URL per room also skips stale cached copies
 function showInvite(code) {
   const link = inviteLink(code), shareOk = !!navigator.share;
   setNet(`Otaq kodu: <b>${code}</b>
@@ -1292,10 +1292,11 @@ function showInvite(code) {
 }
 // opened from an invite link: go straight to the online room
 function joinFromLink() {
-  const m = /^#otaq-([A-Z0-9]{4,6})$/i.exec(location.hash);
+  let q = null; try { q = new URLSearchParams(location.search).get('otaq'); } catch (e) {}
+  const m = /^([A-Z0-9]{4,6})$/i.exec(q || '') || /^#otaq-([A-Z0-9]{4,6})$/i.exec(location.hash);
   if (!m) return;
   const code = m[1].toUpperCase();
-  try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {}
+  try { history.replaceState(null, '', location.href.split('#')[0].split('?')[0]); } catch (e) {}
   $('mainPanel').classList.add('hidden'); $('onlinePanel').classList.remove('hidden');
   $('codeInput').value = code; joinRoom(code);
 }

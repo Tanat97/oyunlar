@@ -77,6 +77,9 @@
   .help{font-size:12px;opacity:.65;line-height:1.55;margin-top:12px}
   #netStatus{font-size:14px;margin:10px 0;min-height:20px;text-align:center}
   #netStatus b{font-size:28px;letter-spacing:5px;color:#ffd34d;user-select:text;-webkit-user-select:text}
+  #invite{display:flex;gap:6px;margin:10px 0 2px}#invite input{flex:1;min-width:0;font-size:13px;padding:9px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:#0d141c;color:#cfe3ff}
+  #invite button{flex:none;padding:0 12px;border-radius:9px;border:0;background:#2f6fd6;color:#fff;font-weight:700;cursor:pointer;min-height:40px}
+  #invite button.ok{background:#2e8b57}#inviteNote{font-size:12px;opacity:.75;margin-top:4px}
   .row{display:flex;gap:8px}.row input{margin:0}.row .mbtn{margin:0;width:auto;padding:0 18px}
   #overTitle{font-size:26px;text-align:center;margin:0 0 6px;font-weight:800}
   #overSub{text-align:center;opacity:.7;margin-bottom:14px}
@@ -145,7 +148,7 @@
   </div>
   <div class="panel hidden" id="onlinePanel">
     <div class="logo"><h1 style="font-size:26px">Online</h1></div>
-    <div class="sub">Dostunla oyna: otaq yarat və kodu paylaş</div>
+    <div class="sub">Dostunla oyna: otaq yarat və dəvət linkini göndər</div>
     <button class="mbtn blue" id="oHost">Otaq yarat</button>
     <div id="netStatus"></div>
     <label for="codeInput">Və ya dostunun kodunu daxil et</label>
@@ -1267,9 +1270,34 @@ function hostRoom() {
   if (typeof Peer === 'undefined') { setNet('⚠️ PeerJS yüklənmədi'); return; }
   cleanupNet(); const code = genCode(); setNet('Otaq yaradılır...');
   peer = new Peer(NET_PREFIX + code);
-  peer.on('open', () => setNet(`Otaq kodu: <b>${code}</b><br>Kodu dostuna göndər, qoşulmasını gözləyirik...`));
+  peer.on('open', () => showInvite(code));
   peer.on('connection', c => { if (conn && conn.open) { c.on('open', () => c.close()); return; } conn = c; wireConn(true); });
   peer.on('error', e => { if (e.type === 'unavailable-id') hostRoom(); else netError(e); });
+}
+function inviteLink(code) { return location.href.split('#')[0].split('?')[0] + '#otaq-' + code; }
+function showInvite(code) {
+  const link = inviteLink(code), shareOk = !!navigator.share;
+  setNet(`Otaq kodu: <b>${code}</b>
+    <div id="invite"><input id="inviteLink" readonly value="${link}" aria-label="Dəvət linki">
+    <button id="copyInvite">Kopyala</button>${shareOk ? '<button id="shareInvite">Paylaş</button>' : ''}</div>
+    <div id="inviteNote">Linki dostuna göndər: açan kimi avtomatik qoşulacaq. Qoşulmasını gözləyirik...</div>`);
+  $('inviteLink').onclick = e => e.target.select();
+  $('copyInvite').onclick = async () => {
+    const b = $('copyInvite');
+    try { await navigator.clipboard.writeText(link); }
+    catch (e) { $('inviteLink').select(); try { document.execCommand('copy'); } catch (er) {} }
+    b.textContent = 'Kopyalandı ✓'; b.classList.add('ok'); setTimeout(() => { b.textContent = 'Kopyala'; b.classList.remove('ok'); }, 2000);
+  };
+  if (shareOk) $('shareInvite').onclick = () => navigator.share({ title: '8 Ball Bilyard', text: 'Gəl bilyard oynayaq! 🎱', url: link }).catch(() => {});
+}
+// opened from an invite link: go straight to the online room
+function joinFromLink() {
+  const m = /^#otaq-([A-Z0-9]{4,6})$/i.exec(location.hash);
+  if (!m) return;
+  const code = m[1].toUpperCase();
+  try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {}
+  $('mainPanel').classList.add('hidden'); $('onlinePanel').classList.remove('hidden');
+  $('codeInput').value = code; joinRoom(code);
 }
 function joinRoom(code) {
   if (typeof Peer === 'undefined') { setNet('⚠️ PeerJS yüklənmədi'); return; }
@@ -1425,6 +1453,8 @@ rack();
 $('loading').remove();
 $('menu').classList.remove('hidden');
 requestAnimationFrame(frame);
+joinFromLink();
+addEventListener("hashchange", joinFromLink);
 window.__b8 = { snd, get AC() { return AC; }, ensureAudio,  G, balls, POCKETS, R, get phase() { return phase; }, get frames() { return frames; }, get aim() { return aimAngle; }, get pull() { return pull; },
   setAim: a => { aimAngle = a; }, shoot: (a, s, sp) => shoot(Math.cos(a), Math.sin(a), s, sp || { x: 0, y: 0 }),
   step: n => { if (phase === 'strike') fire(); for (let i = 0; i < n && phase === 'moving'; i++) { stepPhysics(DT); if (allStopped()) onSettle(); } },

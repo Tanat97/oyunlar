@@ -1260,7 +1260,7 @@ $('oAgain').onclick = () => {
 let peer = null, conn = null, lastAimSent = 0, lastAimKey = '';
 const setNet = h => { $('netStatus').innerHTML = h; };
 const netSend = o => { if (conn && conn.open) conn.send(o); };
-function cleanupNet() { try { if (conn) conn.close(); } catch (e) {} try { if (peer) peer.destroy(); } catch (e) {} conn = null; peer = null; }
+function cleanupNet() { lastNetRx = 0; connDead = false; try { if (conn) conn.close(); } catch (e) {} try { if (peer) peer.destroy(); } catch (e) {} conn = null; peer = null; }
 function genCode() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function netError(e) {
   const map = { 'peer-unavailable': 'Bu kodla otaq tapılmadı', network: 'Şəbəkə xətası (internet bağlantısını yoxla)', 'server-error': 'Server xətası', 'browser-incompatible': 'Brauzer dəstəkləmir' };
@@ -1308,16 +1308,17 @@ function joinRoom(code) {
 }
 function wireConn(isHost) {
   const c = conn;
-  c.on('open', () => { if (!isHost) { setNet('Qoşuldu! Oyun başlayır...'); c.send({ t: 'hello', name: myName() }); } });
+  c.on('open', () => { lastNetRx = performance.now(); connDead = false; if (!isHost) { setNet('Qoşuldu! Oyun başlayır...'); c.send({ t: 'hello', name: myName() }); } });
   c.on('data', onNet);
   c.on('close', () => {
-    if (conn !== c || G.mode !== 'online' || phase === 'menu') return;
-    phase = 'over'; $('overTitle').textContent = 'Əlaqə kəsildi'; $('overSub').textContent = 'Rəqib oyundan çıxdı';
-    $('over').classList.remove('hidden');
+    if (conn !== c) return; connLost('Rəqib oyundan çıxdı');
   });
 }
 function onNet(m) {
   if (!m || typeof m !== 'object') return;
+  lastNetRx = performance.now();
+  if (m.t === 'ping') return;
+  if (m.t === 'bye') { connLost('Rəqib oyundan çıxdı'); return; }
   switch (m.t) {
     case 'hello':
       G.names = [myName(), String(m.name || 'Rəqib').slice(0, 16)]; G.myIdx = 0;
@@ -1345,6 +1346,22 @@ function onNet(m) {
       break;
   }
 }
+// heartbeat: an abruptly closed tab never fires 'close' on WebRTC, so watch for silence
+let lastNetRx = 0, connDead = false;
+function connLost(why) {
+  if (G.mode !== 'online' || phase === 'menu' || connDead) return;
+  connDead = true;
+  phase = 'over'; botTask = null;
+  $('overTitle').textContent = 'Əlaqə kəsildi'; $('overSub').textContent = why;
+  $('over').classList.remove('hidden'); updateHint();
+}
+setInterval(() => {
+  if (G.mode !== 'online' || !conn || phase === 'menu') return;
+  if (conn.open) netSend({ t: 'ping' });
+  if (lastNetRx && !document.hidden && performance.now() - lastNetRx > 20000) connLost('Rəqibdən 20 saniyədir xəbər yoxdur');
+}, 2000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && lastNetRx) { lastNetRx = Math.max(lastNetRx, performance.now() - 12000); netSend({ t: 'ping' }); } });
+addEventListener('pagehide', () => { try { if (conn && conn.open) conn.send({ t: 'bye' }); } catch (e) {} });
 function netAimSync(now) {
   if (G.mode !== 'online' || !canControl()) return;
   const k = `${aimAngle.toFixed(4)}|${pull.toFixed(3)}|${balls[0].x.toFixed(3)}|${balls[0].z.toFixed(3)}`;
